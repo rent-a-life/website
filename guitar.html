@@ -61,20 +61,7 @@
       }
     });
 
-    function logRental(title, image, description, startDate, endDate, totalCost) {
-      const rentings = JSON.parse(localStorage.getItem("userRentings") || "[]");
-      const newRental = {
-        id: Date.now(),
-        title,
-        image,
-        description,
-        start: startDate.format('DD/MM/YYYY'),
-        end: endDate.format('DD/MM/YYYY'),
-        cost: totalCost
-      };
-      rentings.push(newRental);
-      localStorage.setItem("userRentings", JSON.stringify(rentings));
-    }
+
 
     async function submitRental() {
       const start = picker.getStartDate();

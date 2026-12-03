@@ -1,8 +1,9 @@
-import { auth, getBalance, changeBalance } from "./firebase.js";
+import { auth, getBalance, changeBalance, addRental } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 let uid = null;
 const label = document.getElementById("userBalance");
+label.textContent = "loading...";
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
@@ -13,8 +14,7 @@ onAuthStateChanged(auth, async (user) => {
   try {
     label.textContent = "$" + (await getBalance(uid));
   } catch (err) {
-    label.textContent = "error";
-    alert("Balance error: " + err.code + " | " + err.message);
+    label.textContent = "ERR: " + (err.code || err.message);
   }
 });
 
@@ -30,7 +30,17 @@ window.spendFromBalance = async function (amount) {
     label.textContent = "$" + (current - amount);
     return true;
   } catch (err) {
-    alert("Payment error: " + err.code + " | " + err.message);
+    alert("Payment error: " + (err.code || err.message));
     return false;
   }
+};
+
+// listing.html calls logRental(listing, start, end, cost)
+// the other pages call logRental(title, image, description, start, end, cost)
+window.logRental = function (a, b, c, d, e, f) {
+  const fmt = (x) => x.format("DD/MM/YYYY");
+  const rental = typeof a === "object"
+    ? { title: a.title, image: a.image, description: a.description, start: fmt(b), end: fmt(c), cost: d }
+    : { title: a, image: b, description: c, start: fmt(d), end: fmt(e), cost: f };
+  addRental(uid, rental).catch(err => alert("Could not save rental: " + (err.code || err.message)));
 };

@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, increment }
+import { getFirestore, doc, getDoc, setDoc, updateDoc, increment,
+         collection, addDoc, getDocs, query, orderBy, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -28,4 +29,16 @@ export async function getBalance(uid) {
 // Use a negative number to spend, positive to add.
 export async function changeBalance(uid, amount) {
   await updateDoc(doc(db, "users", uid), { balance: increment(amount) });
+}
+export async function addRental(uid, rental) {
+  await addDoc(collection(db, "users", uid, "rentals"), {
+    ...rental,
+    createdAt: serverTimestamp()
+  });
+}
+
+export async function getRentals(uid) {
+  const q = query(collection(db, "users", uid, "rentals"), orderBy("createdAt", "desc"));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 }

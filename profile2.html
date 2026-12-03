@@ -57,7 +57,7 @@
   </main>
 
   <script type="module">
-    import { auth, getBalance } from "./firebase.js";
+    import { auth, getBalance, getRentals } from "./firebase.js";
     import { onAuthStateChanged, signOut }
       from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
@@ -76,6 +76,29 @@
       }
       document.getElementById("memberSince").textContent =
         new Date(user.metadata.creationTime).toLocaleDateString("en-AU", { month: "long", year: "numeric" });
+      try {
+        const rentals = await getRentals(user.uid);
+        const box = document.getElementById("rentingsContainer");
+        if (rentals.length > 0) {
+          box.innerHTML = "";
+          rentals.forEach(r => {
+            const card = document.createElement("div");
+            card.className = "card";
+            card.innerHTML = `
+              <img src="${esc(r.image)}" alt="" />
+              <div class="card-body">
+                <h3>${esc(r.title)}</h3>
+                <p class="card-desc">${esc(r.description)}</p>
+                <p class="muted" style="font-size:0.9rem">${esc(r.start)} to ${esc(r.end)}</p>
+                <p class="price"><strong>$${esc(r.cost)}</strong> total</p>
+              </div>`;
+            box.appendChild(card);
+          });
+        }
+      } catch (err) {
+        document.getElementById("rentingsContainer").innerHTML =
+          '<p class="muted">Could not load rentals: ' + esc(err.code || err.message) + '</p>';
+      }
     });
 
     document.getElementById("signOutBtn").addEventListener("click", async () => {
@@ -259,26 +282,6 @@
       window.location.reload();
     }
 
-    const rentings = JSON.parse(localStorage.getItem("userRentings") || "[]");
-    const rentingsContainer = document.getElementById("rentingsContainer");
-
-    if (rentings.length > 0 && rentingsContainer) {
-      rentingsContainer.innerHTML = "";
-      rentings.forEach(rental => {
-        const card = document.createElement("div");
-        card.className = "card";
-        card.innerHTML = `
-          <img src="${esc(rental.image)}" alt="" />
-          <div class="card-body">
-            <h3>${esc(rental.title)}</h3>
-            <p class="card-desc">${esc(rental.description)}</p>
-            <p class="muted" style="font-size:0.9rem">${esc(rental.start)} to ${esc(rental.end)}</p>
-            <p class="price"><strong>$${esc(rental.cost)}</strong> total</p>
-          </div>
-        `;
-        rentingsContainer.appendChild(card);
-      });
-    }
 
     function resetUserData() {
       if (!confirm("Delete your account? This removes your details, balance and rentals.")) return;
