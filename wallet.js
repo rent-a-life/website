@@ -1,4 +1,4 @@
-import { auth, getBalance, changeBalance } from "./Firebase.js";
+import { auth, getBalance, changeBalance } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 let uid = null;
