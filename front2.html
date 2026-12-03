@@ -112,5 +112,19 @@
       document.getElementById("userBalanceBox").hidden = false;
     }
   </script>
+  <script type="module">
+    import { auth } from "./firebase.js";
+    import { onAuthStateChanged, signOut }
+      from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user) window.location.href = "sign_in2.html";
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.href = "sign_in2.html";
+    });
+  </script>
 </body>
 </html>

@@ -18,7 +18,11 @@
     <section class="auth-card">
       <h1>Create your account</h1>
       <p class="sub">Start renting or listing items in a minute.</p>
-      <form onsubmit="return handleSignup()">
+
+      <button type="button" class="btn btn-secondary btn-block" id="googleBtn">Continue with Google</button>
+      <p class="sub" style="text-align:center;margin:12px 0;">or</p>
+
+      <form id="signupForm">
         <div class="field">
           <label for="name">Name</label>
           <input type="text" id="name" autocomplete="name" required />
@@ -38,26 +42,44 @@
     </section>
   </main>
 
-  <script>
-    function handleSignup() {
-      const name = document.getElementById("name").value;
-      const email = document.getElementById("email").value;
-      const password = document.getElementById("password").value;
-      const message = document.getElementById("signupMessage");
+  <script type="module">
+    import { auth } from "./firebase.js";
+    import { createUserWithEmailAndPassword, updateProfile, GoogleAuthProvider, signInWithPopup }
+      from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
-      if (name && email && password) {
-        localStorage.setItem("userName", name);
-        localStorage.setItem("userEmail", email);
-        localStorage.setItem("userPassword", password);
-        message.textContent = "Account created. Taking you to the marketplace.";
-        localStorage.setItem("userBalance", "50");
-        setTimeout(() => {
-          window.location.href = "front2.html";
-        }, 1000);
-        return false;
-      }
-      return false;
+    const msg = document.getElementById("signupMessage");
+
+    function done() {
+      if (!localStorage.getItem("userBalance")) localStorage.setItem("userBalance", "50");
+      msg.textContent = "Account created. Taking you to the marketplace.";
+      setTimeout(() => (window.location.href = "front2.html"), 1000);
     }
+
+    document.getElementById("signupForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(cred.user, { displayName: name });
+        done();
+      } catch (err) {
+        msg.textContent =
+          err.code === "auth/email-already-in-use" ? "That email already has an account." :
+          err.code === "auth/weak-password" ? "Password must be at least 6 characters." :
+          "Could not create account. Try again.";
+      }
+    });
+
+    document.getElementById("googleBtn").addEventListener("click", async () => {
+      try {
+        await signInWithPopup(auth, new GoogleAuthProvider());
+        done();
+      } catch (err) {
+        if (err.code !== "auth/popup-closed-by-user") msg.textContent = "Google sign up failed. Try again.";
+      }
+    });
   </script>
 </body>
 </html>
