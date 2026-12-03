@@ -10,17 +10,27 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
   uid = user.uid;
-  label.textContent = "$" + (await getBalance(uid));
+  try {
+    label.textContent = "$" + (await getBalance(uid));
+  } catch (err) {
+    label.textContent = "error";
+    alert("Balance error: " + err.code + " | " + err.message);
+  }
 });
 
 window.spendFromBalance = async function (amount) {
   if (!uid) return false;
-  const current = await getBalance(uid);
-  if (amount > current) {
-    alert("Insufficient balance!");
+  try {
+    const current = await getBalance(uid);
+    if (amount > current) {
+      alert("Insufficient balance!");
+      return false;
+    }
+    await changeBalance(uid, -amount);
+    label.textContent = "$" + (current - amount);
+    return true;
+  } catch (err) {
+    alert("Payment error: " + err.code + " | " + err.message);
     return false;
   }
-  await changeBalance(uid, -amount);
-  label.textContent = "$" + (current - amount);
-  return true;
 };
