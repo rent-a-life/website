@@ -36,32 +36,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/litepicker/dist/bundle.js"></script>
   <script>
-    function goBack() {
-      window.history.back();
-    }
-
-    const balance = localStorage.getItem("userBalance");
-    if (balance) {
-      document.getElementById("userBalance").textContent = `$${balance}`;
-    } else {
-      document.getElementById("userBalanceBox").style.display = "none";
-    }
-
-    function spendFromBalance(amount) {
-      let currentBalance = parseFloat(localStorage.getItem("userBalance")) || 0;
-      if (amount > currentBalance) {
-        alert("Insufficient balance!");
-        return false;
-      }
-      const newBalance = currentBalance - amount;
-      localStorage.setItem("userBalance", newBalance.toFixed(2));
-      const balanceDisplay = document.getElementById("userBalance");
-      if (balanceDisplay) {
-        balanceDisplay.textContent = `$${newBalance.toFixed(2)}`;
-      }
-      return true;
-    }
-
     const params = new URLSearchParams(window.location.search);
     const listingId = params.get("id");
     const listings = JSON.parse(localStorage.getItem("userListings") || "[]");
@@ -119,7 +93,7 @@
       localStorage.setItem("userRentings", JSON.stringify(rentings));
     }
 
-    function submitRental() {
+    async function submitRental() {
       const start = picker.getStartDate();
       const end = picker.getEndDate();
       if (!start || !end) {
@@ -127,14 +101,14 @@
       } else {
         const days = end.diff(start, 'days') + 1;
         const totalCost = days * ratePerDay;
-        const success = spendFromBalance(totalCost);
+        const success = await spendFromBalance(totalCost);
         if (success) {
           logRental(listing, start, end, totalCost);
           alert(`Rental submitted from ${start.format('DD/MM/YYYY')} to ${end.format('DD/MM/YYYY')} for ${days} days!`);
         }
       }
     }
-
   </script>
+  <script type="module" src="wallet.js"></script>
 </body>
 </html>

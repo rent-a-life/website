@@ -106,21 +106,22 @@
       updateCount(shown);
     });
 
-    const balance = localStorage.getItem("userBalance");
-    if (balance) {
-      document.getElementById("userBalance").textContent = "$" + balance;
-      document.getElementById("userBalanceBox").hidden = false;
-    }
+    
   </script>
   <script type="module">
-    import { auth } from "./firebase.js";
+    import { auth, getBalance } from "./firebase.js";
     import { onAuthStateChanged, signOut }
       from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
-    onAuthStateChanged(auth, (user) => {
-      if (!user) window.location.href = "sign_in2.html";
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.href = "sign_in2.html";
+        return;
+      }
+      const bal = await getBalance(user.uid);
+      document.getElementById("userBalance").textContent = "$" + bal;
+      document.getElementById("userBalanceBox").hidden = false;
     });
-
     document.getElementById("logoutBtn").addEventListener("click", async () => {
       await signOut(auth);
       window.location.href = "sign_in2.html";

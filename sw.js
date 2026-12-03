@@ -1,5 +1,5 @@
 // Bump this version whenever you deploy changes, so users get fresh files.
-const VERSION = "v4";
+const VERSION = "v5";
 const STATIC_CACHE = `rentables-static-${VERSION}`;
 const RUNTIME_CACHE = `rentables-runtime-${VERSION}`;
 
@@ -22,7 +22,9 @@ const PRECACHE = [
   "manifest.json",
   "background.png",
   "icon-192-v2.png",
-  "icon-512-v2.png"
+  "icon-512-v2.png",
+  "firebase.js",
+  "wallet.js"
 ];
 
 self.addEventListener("install", event => {
@@ -50,6 +52,8 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(req.url);
   if (url.protocol !== "http:" && url.protocol !== "https:") return;
+  if ((url.hostname.endsWith("googleapis.com") && url.hostname !== "fonts.googleapis.com")
+    || url.hostname.endsWith("firebaseapp.com") || url.hostname === "apis.google.com") return;
 
   // Pages: network first, fall back to cache, then the offline page
   if (req.mode === "navigate") {

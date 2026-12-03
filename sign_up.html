@@ -50,7 +50,6 @@
     const msg = document.getElementById("signupMessage");
 
     function done() {
-      if (!localStorage.getItem("userBalance")) localStorage.setItem("userBalance", "50");
       msg.textContent = "Account created. Taking you to the marketplace.";
       setTimeout(() => (window.location.href = "front2.html"), 1000);
     }
