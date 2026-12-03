@@ -20,8 +20,8 @@ export const db = getFirestore(app);
 export async function getBalance(uid) {
   const ref = doc(db, "users", uid);
   const snap = await getDoc(ref);
-  if (snap.exists()) return snap.data().balance;
-  await setDoc(ref, { balance: 50 });
+  if (snap.exists() && typeof snap.data().balance === "number") return snap.data().balance;
+  await setDoc(ref, { balance: 50 }, { merge: true });
   return 50;
 }
 

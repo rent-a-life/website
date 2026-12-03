@@ -69,7 +69,11 @@
       const name = user.displayName || user.email.split("@")[0];
       document.getElementById("greeting").textContent = `Welcome, ${name}`;
       document.getElementById("emailDisplay").textContent = user.email;
-      document.getElementById("balanceDisplay").textContent = "$" + (await getBalance(user.uid));
+      try {
+        document.getElementById("balanceDisplay").textContent = "$" + (await getBalance(user.uid));
+      } catch (err) {
+        document.getElementById("balanceDisplay").textContent = "Error: " + err.message;
+      }
       document.getElementById("memberSince").textContent =
         new Date(user.metadata.creationTime).toLocaleDateString("en-AU", { month: "long", year: "numeric" });
     });
