@@ -1,5 +1,5 @@
 // Bump this version whenever you deploy changes, so users get fresh files.
-const VERSION = "v6";
+const VERSION = "v7";
 const STATIC_CACHE = `rentables-static-${VERSION}`;
 const RUNTIME_CACHE = `rentables-runtime-${VERSION}`;
 

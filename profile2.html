@@ -57,25 +57,90 @@
   </main>
 
   <script type="module">
-    import { auth, getBalance, getRentals } from "./firebase.js";
+    import { auth, getBalance, getRentals, addListing, getMyListings, removeListing } from "./firebase.js";
     import { onAuthStateChanged, signOut }
       from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+    let currentUser = null;
+
+    async function loadMyListings(uid) {
+      const container = document.getElementById("listingsContainer");
+      try {
+        const mine = await getMyListings(uid);
+        if (mine.length > 0) {
+          container.innerHTML = "";
+          mine.forEach(l => {
+            const card = document.createElement("div");
+            card.className = "card";
+            card.innerHTML = `
+              <img src="${esc(l.image)}" alt="" />
+              <div class="card-body">
+                <h3>${esc(l.title)}</h3>
+                <p class="card-desc">${esc(l.description)}</p>
+                <p class="price"><strong>$${esc(l.rate)}</strong> per day</p>
+                <div class="card-actions">
+                  <a class="btn btn-secondary" href="listing.html?id=${esc(l.id)}">View listing</a>
+                  <button onclick="deleteListing('${esc(l.id)}')" class="btn btn-danger">Delete</button>
+                </div>
+              </div>`;
+            container.appendChild(card);
+          });
+        }
+      } catch (err) {
+        container.innerHTML = '<p class="muted">Could not load listings: ' + esc(err.code || err.message) + '</p>';
+      }
+    }
+
+    window.saveListing = async function () {
+      const title = document.getElementById("listingTitle").value.trim();
+      const image = getCroppedImage();
+      const description = document.getElementById("listingDescription").value.trim();
+      const rate = parseFloat(document.getElementById("listingRate").value);
+
+      if (!title || !image || !description || isNaN(rate) || rate <= 0) {
+        alert("Please fill out all fields and choose a photo.");
+        return;
+      }
+      try {
+        await addListing({
+          title, image, description, rate,
+          ownerId: currentUser.uid,
+          ownerName: currentUser.displayName || currentUser.email.split("@")[0]
+        });
+        alert("Listing created!");
+        window.location.reload();
+      } catch (err) {
+        alert("Could not save listing: " + (err.code || err.message));
+      }
+    };
+
+    window.deleteListing = async function (id) {
+      if (!confirm("Delete this listing?")) return;
+      try {
+        await removeListing(id);
+        window.location.reload();
+      } catch (err) {
+        alert("Could not delete listing: " + (err.code || err.message));
+      }
+    };
 
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         window.location.href = "sign_in2.html";
         return;
       }
+      currentUser = user;
       const name = user.displayName || user.email.split("@")[0];
       document.getElementById("greeting").textContent = `Welcome, ${name}`;
       document.getElementById("emailDisplay").textContent = user.email;
+      document.getElementById("memberSince").textContent =
+        new Date(user.metadata.creationTime).toLocaleDateString("en-AU", { month: "long", year: "numeric" });
       try {
         document.getElementById("balanceDisplay").textContent = "$" + (await getBalance(user.uid));
       } catch (err) {
         document.getElementById("balanceDisplay").textContent = "Error: " + err.message;
       }
-      document.getElementById("memberSince").textContent =
-        new Date(user.metadata.creationTime).toLocaleDateString("en-AU", { month: "long", year: "numeric" });
+      loadMyListings(user.uid);
       try {
         const rentals = await getRentals(user.uid);
         const box = document.getElementById("rentingsContainer");
@@ -240,47 +305,7 @@
       `;
     }
 
-    function saveListing() {
-      const title = document.getElementById("listingTitle").value;
-      const image = getCroppedImage();
-      const description = document.getElementById("listingDescription").value;
-      const rate = parseFloat(document.getElementById("listingRate").value);
-
-      if (!title || !image || !description || isNaN(rate) || rate <= 0) {
-        alert("Please fill out all fields and choose a photo.");
-        return;
-      }
-
-      const listings = JSON.parse(localStorage.getItem("userListings") || "[]");
-
-      const newListing = {
-        id: Date.now(),
-        title,
-        image,
-        description,
-        rate,
-        hiddenInProfile: false
-      };
-
-      listings.push(newListing);
-      try {
-        localStorage.setItem("userListings", JSON.stringify(listings));
-      } catch (err) {
-        alert("Not enough storage left in this browser. Delete an old listing or choose a smaller photo.");
-        return;
-      }
-
-      alert("Listing created!");
-      window.location.reload();
-    }
-
-    function deleteListing(id) {
-      if (!confirm("Delete this listing?")) return;
-      const listings = JSON.parse(localStorage.getItem("userListings") || "[]");
-      const updated = listings.filter(l => l.id !== id);
-      localStorage.setItem("userListings", JSON.stringify(updated));
-      window.location.reload();
-    }
+    
 
 
     function resetUserData() {
@@ -305,30 +330,6 @@
       window.location.href = "index.html";
     }
 
-    const listings = JSON.parse(localStorage.getItem("userListings") || "[]");
-    const container = document.getElementById("listingsContainer");
-    const visible = listings.filter(l => !l.hiddenInProfile);
-
-    if (visible.length > 0 && container) {
-      container.innerHTML = "";
-      visible.forEach(listing => {
-        const card = document.createElement("div");
-        card.className = "card";
-        card.innerHTML = `
-          <img src="${esc(listing.image)}" alt="" />
-          <div class="card-body">
-            <h3>${esc(listing.title)}</h3>
-            <p class="card-desc">${esc(listing.description)}</p>
-            <p class="price"><strong>$${esc(listing.rate)}</strong> per day</p>
-            <div class="card-actions">
-              <a class="btn btn-secondary" href="listing.html?id=${listing.id}">View listing</a>
-              <button onclick="deleteListing(${listing.id})" class="btn btn-danger">Delete</button>
-            </div>
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    }
   </script>
   <script src="register-sw.js"></script>
 </body>

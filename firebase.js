@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, increment,
-         collection, addDoc, getDocs, query, orderBy, serverTimestamp }
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, increment,
+         collection, addDoc, getDocs, query, where, orderBy, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -41,4 +41,35 @@ export async function getRentals(uid) {
   const q = query(collection(db, "users", uid, "rentals"), orderBy("createdAt", "desc"));
   const snap = await getDocs(q);
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+export async function addListing(listing) {
+  const ref = await addDoc(collection(db, "listings"), {
+    ...listing,
+    createdAt: serverTimestamp()
+  });
+  return ref.id;
+}
+
+export async function getListings() {
+  const q = query(collection(db, "listings"), orderBy("createdAt", "desc"));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+export async function getMyListings(uid) {
+  const q = query(collection(db, "listings"), where("ownerId", "==", uid));
+  const snap = await getDocs(q);
+  return snap.docs
+    .map(d => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+}
+
+export async function getListing(id) {
+  const snap = await getDoc(doc(db, "listings", id));
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+}
+
+export async function removeListing(id) {
+  await deleteDoc(doc(db, "listings", id));
 }

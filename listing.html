@@ -36,24 +36,23 @@
 
   <script src="https://cdn.jsdelivr.net/npm/litepicker/dist/bundle.js"></script>
   <script>
-    const params = new URLSearchParams(window.location.search);
-    const listingId = params.get("id");
-    const listings = JSON.parse(localStorage.getItem("userListings") || "[]");
-    const listing = listings.find(l => l.id == listingId);
-
+    let listing = null;
     let ratePerDay = 15;
 
-    if (listing) {
-      document.getElementById("listingImage").src = listing.image;
-      document.getElementById("listingImage").alt = listing.title;
-      document.getElementById("listingTitle").textContent = listing.title;
-      document.getElementById("listingDescription").textContent = listing.description;
-      document.title = `Rent ${listing.title}`;
-      ratePerDay = listing.rate || 15;
+    window.showListing = function (l) {
+      listing = l;
+      if (!l) {
+        document.querySelector(".detail").innerHTML = '<div><h1>Listing not found</h1><p class="muted" style="margin:8px 0 20px">It may have been deleted by its owner.</p><a class="btn btn-secondary" href="front2.html">Back to marketplace</a></div>';
+        return;
+      }
+      document.getElementById("listingImage").src = l.image;
+      document.getElementById("listingImage").alt = l.title;
+      document.getElementById("listingTitle").textContent = l.title;
+      document.getElementById("listingDescription").textContent = l.description;
+      document.title = `Rent ${l.title}`;
+      ratePerDay = Number(l.rate) || 15;
       document.getElementById("rateDisplay").innerHTML = `<strong>$${ratePerDay}</strong> per day`;
-    } else {
-      document.querySelector(".detail").innerHTML = '<div><h1>Listing not found</h1><p class="muted" style="margin:8px 0 20px">It may have been deleted by its owner.</p><a class="btn btn-secondary" href="front2.html">Back to marketplace</a></div>';
-    }
+    };
 
     const summary = document.getElementById('summary');
 
@@ -78,8 +77,8 @@
       }
     });
 
-
     async function submitRental() {
+      if (!listing) return;
       const start = picker.getStartDate();
       const end = picker.getEndDate();
       if (!start || !end) {
@@ -96,5 +95,20 @@
     }
   </script>
   <script type="module" src="wallet.js"></script>
+  <script type="module">
+    import { auth, getListing } from "./firebase.js";
+    import { onAuthStateChanged }
+      from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+    const id = new URLSearchParams(window.location.search).get("id");
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+      try {
+        window.showListing(id ? await getListing(id) : null);
+      } catch (err) {
+        window.showListing(null);
+      }
+    });
+  </script>
 </body>
 </html>

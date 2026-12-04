@@ -85,32 +85,54 @@
       cardContainer.appendChild(card);
     });
 
-    const cards = document.querySelectorAll(".card");
     const count = document.getElementById("resultCount");
     const empty = document.getElementById("emptyState");
 
-    function updateCount(n) {
-      count.textContent = n + (n === 1 ? " item" : " items") + " available to rent";
-      empty.hidden = n !== 0;
-    }
-    updateCount(cards.length);
-
-    document.getElementById("searchInput").addEventListener("input", function () {
-      const query = this.value.trim().toLowerCase();
-      let shown = 0;
-      cards.forEach(card => {
-        const match = card.textContent.toLowerCase().includes(query);
-        card.style.display = match ? "" : "none";
-        if (match) shown++;
+    function renderCards(list) {
+      list.forEach(l => {
+        const card = document.createElement("a");
+        card.className = "card";
+        card.href = l.href;
+        card.innerHTML = `
+          <img src="${esc(l.img)}" alt="" loading="lazy" />
+          <div class="card-body">
+            <h3>${esc(l.title)}</h3>
+            <p class="card-desc">${esc(l.desc)}</p>
+            <p class="price"><strong>${l.rate ? "$" + esc(l.rate) : ""}</strong> ${l.rate ? "per day" : ""}</p>
+          </div>`;
+        cardContainer.appendChild(card);
       });
-      updateCount(shown);
-    });
+    }
 
-    
+    function updateCount() {
+      const shown = [...document.querySelectorAll(".card")].filter(c => c.style.display !== "none").length;
+      count.textContent = shown + (shown === 1 ? " item" : " items") + " available to rent";
+      empty.hidden = shown !== 0;
+    }
+
+    function applySearch() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      document.querySelectorAll(".card").forEach(card => {
+        card.style.display = card.textContent.toLowerCase().includes(q) ? "" : "none";
+      });
+      updateCount();
+    }
+
+    document.getElementById("searchInput").addEventListener("input", applySearch);
+
+    renderCards(curatedListings);
+    updateCount();
+
+    window.addSharedListings = function (list) {
+      renderCards(list.map(l => ({
+        href: "listing.html?id=" + l.id, rate: l.rate, title: l.title, img: l.image, desc: l.description
+      })));
+      applySearch();
+    };
   </script>
   <script type="module">
-    import { auth, getBalance } from "./firebase.js";
-    import { onAuthStateChanged, signOut }
+    import { auth, getBalance, getListings } from "./firebase.js";
+    import { onAuthStateChanged }
       from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
     onAuthStateChanged(auth, async (user) => {
@@ -118,13 +140,17 @@
         window.location.href = "sign_in2.html";
         return;
       }
-      const bal = await getBalance(user.uid);
-      document.getElementById("userBalance").textContent = "$" + bal;
-      document.getElementById("userBalanceBox").hidden = false;
-    });
-    document.getElementById("logoutBtn").addEventListener("click", async () => {
-      await signOut(auth);
-      window.location.href = "sign_in2.html";
+      try {
+        document.getElementById("userBalance").textContent = "$" + (await getBalance(user.uid));
+        document.getElementById("userBalanceBox").hidden = false;
+      } catch (err) {
+        console.error(err);
+      }
+      try {
+        window.addSharedListings(await getListings());
+      } catch (err) {
+        console.error("Could not load listings:", err);
+      }
     });
   </script>
 </body>
