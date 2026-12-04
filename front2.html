@@ -71,7 +71,7 @@
       .filter(l => !l.hiddenInProfile)
       .map(l => ({ href: "listing.html?id=" + l.id, rate: l.rate, title: l.title, img: l.image, desc: l.description }));
 
-    [...curatedListings, ...userListings].forEach(l => {
+    [...userListings].forEach(l => {
       const card = document.createElement("a");
       card.className = "card";
       card.href = l.href;
