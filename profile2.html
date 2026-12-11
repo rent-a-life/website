@@ -129,6 +129,7 @@
         window.location.href = "sign_in2.html";
         return;
       }
+      if (!user.emailVerified) { window.location.href = "verify.html"; return; }
       currentUser = user;
       const name = user.displayName || user.email.split("@")[0];
       document.getElementById("greeting").textContent = `Welcome, ${name}`;

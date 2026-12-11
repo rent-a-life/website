@@ -102,7 +102,7 @@
 
     const id = new URLSearchParams(window.location.search).get("id");
     onAuthStateChanged(auth, async (user) => {
-      if (!user) return;
+      if (!user || !user.emailVerified) return;
       try {
         window.showListing(id ? await getListing(id) : null);
       } catch (err) {

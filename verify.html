@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verify email | Rentables</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192-v2.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="rentables.css" />
+  <script src="register-sw.js"></script>
+</head>
+<body>
+  <header class="nav"><a class="brand" href="index.html"><img src="icon-192-v2.png" alt="" /><span>Rentables</span></a></header>
+  <main class="auth-wrap">
+    <section class="auth-card">
+      <h1>Check your email</h1>
+      <p class="sub" id="sentTo">We sent you a verification link. Click it, then come back here.</p>
+      <button id="doneBtn" class="btn btn-primary btn-block" type="button">I have verified</button>
+      <button id="resendBtn" class="btn btn-secondary btn-block" type="button" style="margin-top:12px">Resend email</button>
+      <div class="message" id="msg" role="status"></div>
+      <p class="auth-foot"><a href="#" id="switchLink">Use a different account</a></p>
+    </section>
+  </main>
+
+  <script type="module">
+    import { auth } from "./firebase.js";
+    import { onAuthStateChanged, sendEmailVerification, signOut }
+      from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+    const msg = document.getElementById("msg");
+    let current = null;
+    let cooling = false;
+
+    async function check(quiet) {
+      if (!current) return;
+      await current.reload();
+      if (current.emailVerified) {
+        await current.getIdToken(true);
+        window.location.href = "front2.html";
+      } else if (!quiet) {
+        msg.textContent = "Not verified yet. Click the link in the email first.";
+      }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user) { window.location.href = "sign_in2.html"; return; }
+      if (user.emailVerified) { window.location.href = "front2.html"; return; }
+      current = user;
+      document.getElementById("sentTo").textContent =
+        "We sent a verification link to " + user.email + ". Click it, then come back here.";
+    });
+
+    document.getElementById("doneBtn").addEventListener("click", () => check(false));
+    setInterval(() => check(true), 5000);
+
+    document.getElementById("resendBtn").addEventListener("click", async () => {
+      if (!current || cooling) return;
+      try {
+        await sendEmailVerification(current);
+        msg.textContent = "Email sent again. Check your inbox and spam folder.";
+        cooling = true;
+        setTimeout(() => (cooling = false), 60000);
+      } catch (err) {
+        msg.textContent = err.code === "auth/too-many-requests"
+          ? "Too many requests. Wait a few minutes and try again."
+          : "Could not send the email. Try again.";
+      }
+    });
+
+    document.getElementById("switchLink").addEventListener("click", async (e) => {
+      e.preventDefault();
+      await signOut(auth);
+      window.location.href = "sign_in2.html";
+    });
+  </script>
+</body>
+</html>

@@ -10,12 +10,14 @@ onAuthStateChanged(auth, async (user) => {
     window.location.href = "sign_in2.html";
     return;
   }
+  if (!user.emailVerified) { window.location.href = "verify.html"; return; }
   uid = user.uid;
   try {
     label.textContent = "$" + (await getBalance(uid));
   } catch (err) {
     label.textContent = "ERR: " + (err.code || err.message);
   }
+
 });
 
 window.spendFromBalance = async function (amount) {
