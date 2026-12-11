@@ -71,25 +71,24 @@
       .filter(l => !l.hiddenInProfile)
       .map(l => ({ href: "listing.html?id=" + l.id, rate: l.rate, title: l.title, img: l.image, desc: l.description }));
 
-    
+    [...curatedListings, ...userListings].forEach(l => {
+      const card = document.createElement("a");
+      card.className = "card";
+      card.href = l.href;
+      card.innerHTML = `
+        <img src="${esc(l.img)}" alt="" loading="lazy" />
+        <div class="card-body">
+          <h3>${esc(l.title)}</h3>
+          <p class="card-desc">${esc(l.desc)}</p>
+          <p class="price"><strong>${l.rate ? "$" + esc(l.rate) : ""}</strong> ${l.rate ? "per day" : ""}</p>
+        </div>`;
+      cardContainer.appendChild(card);
+    });
+
     const count = document.getElementById("resultCount");
     const empty = document.getElementById("emptyState");
 
-    function renderCards(list) {
-      list.forEach(l => {
-        const card = document.createElement("a");
-        card.className = "card";
-        card.href = l.href;
-        card.innerHTML = `
-          <img src="${esc(l.img)}" alt="" loading="lazy" />
-          <div class="card-body">
-            <h3>${esc(l.title)}</h3>
-            <p class="card-desc">${esc(l.desc)}</p>
-            <p class="price"><strong>${l.rate ? "$" + esc(l.rate) : ""}</strong> ${l.rate ? "per day" : ""}</p>
-          </div>`;
-        cardContainer.appendChild(card);
-      });
-    }
+
 
     function updateCount() {
       const shown = [...document.querySelectorAll(".card")].filter(c => c.style.display !== "none").length;
